@@ -1,0 +1,553 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  PENDING_REVIEW
+  COMPLETED
+  ON_HOLD
+  REJECTED
+}
+
+enum FollowupStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING
+  COMPLETED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  OPEN
+  PRESENT
+  LATE_PRESENT
+  HALF_DAY
+  ABSENT
+}
+
+enum LatePermissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum AiMessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum AiMessageStatus {
+  COMPLETED
+  STOPPED
+  ERROR
+}
+
+enum AiConfirmationStatus {
+  PENDING
+  EXECUTED
+  PARTIAL_SUCCESS
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum AiToolExecutionStatus {
+  SUCCESS
+  FAILED
+  SKIPPED
+}
+
+model OrganizationSetting {
+  id                  String   @id @default(uuid()) @db.Uuid
+  organizationName    String   @default("Enterprise Corp")
+  timezone            String   @default("Asia/Kolkata")
+  punchInCutoffTime   String   @default("10:00")
+  lateGraceMinutes    Int      @default(0)
+  updatedByUserId     String?  @db.Uuid
+  updatedBy           User?    @relation("OrgSettingUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  createdAt           DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("organization_settings")
+}
+
+model User {
+  id                  String    @id @default(uuid()) @db.Uuid
+  email               String    @unique @db.VarChar(255)
+  passwordHash        String
+  credentialEncrypted String?
+  role                Role      @default(EMPLOYEE)
+  isActive            Boolean   @default(true)
+  mustChangePassword  Boolean   @default(true)
+  activationTokenHash String?
+  activationExpiresAt DateTime? @db.Timestamptz(6)
+  lastLoginAt         DateTime? @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+
+  employee                    Employee?
+  createdProjects             Project[]              @relation("ProjectCreatedBy")
+  assignedProjectMembers      ProjectMember[]        @relation("ProjectMemberAssignedBy")
+  createdTasks                Task[]                 @relation("TaskCreatedBy")
+  taskComments                TaskComment[]          @relation("TaskCommentAuthor")
+  taskStatusChanges           TaskStatusHistory[]    @relation("TaskStatusChangedBy")
+  createdFollowups            Followup[]             @relation("FollowupCreatedBy")
+  reviewedAttendancePermits   AttendancePermission[] @relation("AttendancePermitReviewedBy")
+  reviewedLeaveRequests       LeaveRequest[]         @relation("LeaveReviewedBy")
+  reviewedPermissionRequests  PermissionRequest[]    @relation("PermissionReviewedBy")
+  notifications               Notification[]
+  auditLogs                   AuditLog[]
+  updatedOrganizationSettings OrganizationSetting[]  @relation("OrgSettingUpdatedBy")
+  aiConversations             AiConversation[]
+  aiConfirmations             AiConfirmation[]
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model Department {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @unique @db.VarChar(120)
+  code        String    @unique @db.VarChar(32)
+  description String?
+  managerId   String?   @db.Uuid
+  manager     Employee? @relation("DepartmentManager", fields: [managerId], references: [id], onDelete: SetNull)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(6)
+
+  employees Employee[] @relation("DepartmentEmployees")
+
+  @@index([isActive])
+  @@map("departments")
+}
+
+model Employee {
+  id           String         @id @default(uuid()) @db.Uuid
+  userId       String         @unique @db.Uuid
+  user         User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  departmentId String?        @db.Uuid
+  department   Department?    @relation("DepartmentEmployees", fields: [departmentId], references: [id], onDelete: SetNull)
+  employeeCode String         @unique @db.VarChar(40)
+  firstName    String         @db.VarChar(100)
+  lastName     String         @db.VarChar(100)
+  designation  String         @db.VarChar(120)
+  phone        String?        @db.VarChar(30)
+  joinDate     DateTime       @db.Date
+  status       EmployeeStatus @default(ACTIVE)
+  deletedAt    DateTime?      @db.Timestamptz(6)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(6)
+
+  managedDepartments    Department[]           @relation("DepartmentManager")
+  projectMemberships    ProjectMember[]
+  assignedTasks         Task[]                 @relation("TaskAssignee")
+  assignedFollowups     Followup[]             @relation("FollowupAssignee")
+  attendances           Attendance[]
+  attendancePermissions AttendancePermission[]
+  leaveBalances         LeaveBalance[]
+  leaveRequests         LeaveRequest[]
+  permissionRequests    PermissionRequest[]
+
+  @@index([departmentId, status])
+  @@index([deletedAt])
+  @@map("employees")
+}
+
+model Project {
+  id          String        @id @default(uuid()) @db.Uuid
+  code        String        @unique @db.VarChar(40)
+  name        String        @db.VarChar(160)
+  description String?
+  status      ProjectStatus @default(PLANNED)
+  startDate   DateTime      @db.Date
+  endDate     DateTime?     @db.Date
+  createdById String        @db.Uuid
+  createdBy   User          @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  deletedAt   DateTime?     @db.Timestamptz(6)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(6)
+
+  members   ProjectMember[]
+  tasks     Task[]
+  followups Followup[]
+
+  @@index([status, deletedAt])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id           String   @id @default(uuid()) @db.Uuid
+  projectId    String   @db.Uuid
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  employeeId   String   @db.Uuid
+  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  projectRole  String   @default("MEMBER") @db.VarChar(60)
+  assignedAt   DateTime @default(now()) @db.Timestamptz(6)
+  assignedById String   @db.Uuid
+  assignedBy   User     @relation("ProjectMemberAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, employeeId])
+  @@index([employeeId])
+  @@map("project_members")
+}
+
+model Task {
+  id          String       @id @default(uuid()) @db.Uuid
+  projectId   String       @db.Uuid
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String       @db.VarChar(200)
+  description String?
+  creatorId   String       @db.Uuid
+  creator     User         @relation("TaskCreatedBy", fields: [creatorId], references: [id], onDelete: Restrict)
+  assigneeId  String?      @db.Uuid
+  assignee    Employee?    @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  priority    TaskPriority @default(MEDIUM)
+  status      TaskStatus   @default(TODO)
+  startDate   DateTime     @db.Date
+  dueDate     DateTime     @db.Date
+  completedAt DateTime?    @db.Timestamptz(6)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(6)
+
+  comments      TaskComment[]
+  statusHistory TaskStatusHistory[]
+
+  @@index([projectId, status])
+  @@index([assigneeId, status])
+  @@index([dueDate])
+  @@map("tasks")
+}
+
+model TaskComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  taskId    String   @db.Uuid
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  authorId  String   @db.Uuid
+  author    User     @relation("TaskCommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  content   String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([taskId, createdAt])
+  @@map("task_comments")
+}
+
+model TaskStatusHistory {
+  id          String      @id @default(uuid()) @db.Uuid
+  taskId      String      @db.Uuid
+  task        Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  fromStatus  TaskStatus?
+  toStatus    TaskStatus
+  changedById String      @db.Uuid
+  changedBy   User        @relation("TaskStatusChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+  remarks     String?
+  changedAt   DateTime    @default(now()) @db.Timestamptz(6)
+
+  @@index([taskId, changedAt])
+  @@map("task_status_history")
+}
+
+model Followup {
+  id          String         @id @default(uuid()) @db.Uuid
+  projectId   String         @db.Uuid
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assigneeId  String         @db.Uuid
+  assignee    Employee       @relation("FollowupAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  createdById String         @db.Uuid
+  createdBy   User           @relation("FollowupCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  title       String         @db.VarChar(200)
+  description String?
+  priority    TaskPriority   @default(MEDIUM)
+  status      FollowupStatus @default(OPEN)
+  dueDate     DateTime       @db.Date
+  remarks     String?
+  completedAt DateTime?      @db.Timestamptz(6)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(6)
+
+  @@index([projectId, status])
+  @@index([assigneeId, status])
+  @@index([dueDate])
+  @@map("followups")
+}
+
+model Attendance {
+  id               String                @id @default(uuid()) @db.Uuid
+  employeeId       String                @db.Uuid
+  employee         Employee              @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  attendanceDate   DateTime              @db.Date
+  punchInAt        DateTime              @db.Timestamptz(6)
+  punchOutAt       DateTime?             @db.Timestamptz(6)
+  workMinutes      Int?
+  isLate           Boolean               @default(false)
+  latePermissionId String?               @unique @db.Uuid
+  latePermission   AttendancePermission? @relation(fields: [latePermissionId], references: [id], onDelete: SetNull)
+  status           AttendanceStatus      @default(OPEN)
+  createdAt        DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime              @updatedAt @db.Timestamptz(6)
+
+  @@unique([employeeId, attendanceDate])
+  @@index([attendanceDate, status])
+  @@map("attendance")
+}
+
+model AttendancePermission {
+  id                   String               @id @default(uuid()) @db.Uuid
+  employeeId           String               @db.Uuid
+  employee             Employee             @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  targetDate           DateTime             @db.Date
+  requestedWindowStart DateTime             @db.Timestamptz(6)
+  requestedWindowEnd   DateTime             @db.Timestamptz(6)
+  reason               String
+  status               LatePermissionStatus @default(PENDING)
+  reviewedById         String?              @db.Uuid
+  reviewedBy           User?                @relation("AttendancePermitReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt           DateTime?            @db.Timestamptz(6)
+  adminRemarks         String?
+  approvedUntil        DateTime?            @db.Timestamptz(6)
+  consumed             Boolean              @default(false)
+  createdAt            DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime             @updatedAt @db.Timestamptz(6)
+
+  attendance Attendance?
+
+  @@index([employeeId, targetDate, status])
+  @@map("attendance_permissions")
+}
+
+model LeaveType {
+  id                 String   @id @default(uuid()) @db.Uuid
+  code               String   @unique @db.VarChar(32)
+  name               String   @unique @db.VarChar(80)
+  defaultDaysPerYear Decimal  @db.Decimal(5, 2)
+  isPaid             Boolean  @default(true)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(6)
+
+  balances LeaveBalance[]
+  requests LeaveRequest[]
+
+  @@map("leave_types")
+}
+
+model LeaveBalance {
+  id            String    @id @default(uuid()) @db.Uuid
+  employeeId    String    @db.Uuid
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveTypeId   String    @db.Uuid
+  leaveType     LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  year          Int
+  allocatedDays Decimal   @db.Decimal(5, 2)
+  usedDays      Decimal   @default(0) @db.Decimal(5, 2)
+  pendingDays   Decimal   @default(0) @db.Decimal(5, 2)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@unique([employeeId, leaveTypeId, year])
+  @@index([employeeId, year])
+  @@map("leave_balances")
+}
+
+model LeaveRequest {
+  id           String        @id @default(uuid()) @db.Uuid
+  employeeId   String        @db.Uuid
+  employee     Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  leaveTypeId  String        @db.Uuid
+  leaveType    LeaveType     @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  startDate    DateTime      @db.Date
+  endDate      DateTime      @db.Date
+  totalDays    Decimal       @db.Decimal(5, 2)
+  reason       String
+  status       RequestStatus @default(PENDING)
+  reviewedById String?       @db.Uuid
+  reviewedBy   User?         @relation("LeaveReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?     @db.Timestamptz(6)
+  adminRemarks String?
+  createdAt    DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(6)
+
+  @@index([employeeId, status])
+  @@index([status, startDate])
+  @@map("leave_requests")
+}
+
+model PermissionRequest {
+  id              String        @id @default(uuid()) @db.Uuid
+  employeeId      String        @db.Uuid
+  employee        Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  requestDate     DateTime      @db.Date
+  startTime       String        @db.VarChar(5)
+  endTime         String        @db.VarChar(5)
+  durationMinutes Int
+  reason          String
+  status          RequestStatus @default(PENDING)
+  reviewedById    String?       @db.Uuid
+  reviewedBy      User?         @relation("PermissionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt      DateTime?     @db.Timestamptz(6)
+  adminRemarks    String?
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(6)
+
+  @@index([employeeId, requestDate, status])
+  @@map("permission_requests")
+}
+
+model Notification {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String    @db.VarChar(60)
+  title      String    @db.VarChar(160)
+  message    String
+  entityType String?   @db.VarChar(60)
+  entityId   String?   @db.Uuid
+  isRead     Boolean   @default(false)
+  readAt     DateTime? @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @db.Uuid
+  actorUser   User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  action      String   @db.VarChar(80)
+  entityType  String   @db.VarChar(60)
+  entityId    String?  @db.Uuid
+  beforeState Json?
+  afterState  Json?
+  ipAddress   String?  @db.VarChar(64)
+  userAgent   String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([entityType, entityId])
+  @@index([actorUserId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model AiConversation {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  portalRole Role
+  title      String    @default("New Conversation") @db.VarChar(180)
+  deletedAt  DateTime? @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(6)
+
+  messages       AiMessage[]
+  confirmations  AiConfirmation[]
+  toolExecutions AiToolExecution[]
+
+  @@index([userId, portalRole, deletedAt, updatedAt])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             String          @id @default(uuid()) @db.Uuid
+  conversationId String          @db.Uuid
+  conversation   AiConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           AiMessageRole
+  content        String
+  status         AiMessageStatus @default(COMPLETED)
+  metadata       Json?
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+
+  confirmations  AiConfirmation[]
+  toolExecutions AiToolExecution[]
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+model AiConfirmation {
+  id               String               @id @default(uuid()) @db.Uuid
+  conversationId   String               @db.Uuid
+  conversation     AiConversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId           String               @db.Uuid
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messageId        String?              @db.Uuid
+  message          AiMessage?           @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  summary          String
+  planJson         Json
+  status           AiConfirmationStatus @default(PENDING)
+  executionSummary Json?
+  expiresAt        DateTime             @db.Timestamptz(6)
+  confirmedAt      DateTime?            @db.Timestamptz(6)
+  cancelledAt      DateTime?            @db.Timestamptz(6)
+  createdAt        DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime             @updatedAt @db.Timestamptz(6)
+
+  toolExecutions AiToolExecution[]
+
+  @@index([conversationId, status])
+  @@index([userId, status])
+  @@map("ai_confirmations")
+}
+
+model AiToolExecution {
+  id             String                @id @default(uuid()) @db.Uuid
+  conversationId String                @db.Uuid
+  conversation   AiConversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  messageId      String?               @db.Uuid
+  message        AiMessage?            @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  confirmationId String?               @db.Uuid
+  confirmation   AiConfirmation?       @relation(fields: [confirmationId], references: [id], onDelete: SetNull)
+  stepIndex      Int
+  toolName       String                @db.VarChar(80)
+  argsJson       Json
+  status         AiToolExecutionStatus
+  resultJson     Json?
+  errorMessage   String?
+  executedAt     DateTime              @default(now()) @db.Timestamptz(6)
+
+  @@index([conversationId, executedAt])
+  @@index([confirmationId, stepIndex])
+  @@map("ai_tool_executions")
+}

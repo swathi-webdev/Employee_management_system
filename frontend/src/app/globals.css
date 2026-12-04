@@ -1,0 +1,755 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #641E32;
+  --color-hover: #491526;
+  --color-dark-burgundy: #491526;
+  --color-secondary-burgundy: #8F344B;
+  --color-light-burgundy: #F4E5E9;
+  --color-rose-accent: #D9A6A9;
+  --color-row-hover: #FAF0F1;
+  --color-sidebar-text: #EBDDE1;
+
+  --color-background: #F8F3EF;
+  --color-card: #FFFDFC;
+  --color-border: #E8DDD6;
+  --color-text: #30242A;
+  --color-text-secondary: #82747A;
+
+  --color-secondary: #6C5B62;
+  --color-secondary-hover: #54464C;
+  --color-success: #198754;
+  --color-success-hover: #157347;
+  --color-warning: #FFC107;
+  --color-warning-hover: #E0A800;
+  --color-warning-text: #30242A;
+  --color-danger: #DC3545;
+  --color-danger-hover: #BB2D3B;
+  --color-info: #0DCAF0;
+  --color-info-hover: #0BB5D8;
+  --color-info-text: #30242A;
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-hover: var(--color-hover);
+  --color-dark-burgundy: var(--color-dark-burgundy);
+  --color-secondary-burgundy: var(--color-secondary-burgundy);
+  --color-light-burgundy: var(--color-light-burgundy);
+  --color-rose-accent: var(--color-rose-accent);
+  --color-row-hover: var(--color-row-hover);
+  --color-background: var(--color-background);
+  --color-card: var(--color-card);
+  --color-border: var(--color-border);
+  --color-text: var(--color-text);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-secondary: var(--color-secondary);
+  --color-secondary-hover: var(--color-secondary-hover);
+  --color-success: var(--color-success);
+  --color-success-hover: var(--color-success-hover);
+  --color-warning: var(--color-warning);
+  --color-warning-hover: var(--color-warning-hover);
+  --color-danger: var(--color-danger);
+  --color-danger-hover: var(--color-danger-hover);
+  --color-info: var(--color-info);
+  --color-info-hover: var(--color-info-hover);
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0.72;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes navProgressSlide {
+  0% {
+    transform: translate3d(-100%, 0, 0) scaleX(0.35);
+  }
+  50% {
+    transform: translate3d(25%, 0, 0) scaleX(0.65);
+  }
+  100% {
+    transform: translate3d(120%, 0, 0) scaleX(0.35);
+  }
+}
+
+@keyframes bubbleDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(14px, -22px, 0) scale(1.03);
+  }
+  66% {
+    transform: translate3d(-10px, -10px, 0) scale(0.98);
+  }
+}
+
+@keyframes bubbleDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  40% {
+    transform: translate3d(-18px, -16px, 0) scale(1.04);
+  }
+  75% {
+    transform: translate3d(12px, 10px, 0) scale(0.97);
+  }
+}
+
+@keyframes bubbleRiseLoop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.78);
+  }
+  15% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--bubble-sway, 16px), -180px, 0) scale(1.08);
+  }
+}
+
+@keyframes bubbleBreathe {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}
+
+@keyframes btnRipple {
+  from {
+    opacity: 0.4;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.8);
+  }
+}
+
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+@keyframes ambientDriftReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 16px, 0) scale(0.95);
+  }
+}
+
+@keyframes numFlipIn {
+  from {
+    opacity: 0.35;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes progressGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes workspaceReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sidebarSlideIn {
+  from {
+    opacity: 0.7;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes checkPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-18deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes liquidZoomWave {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-1.2%, -0.8%, 0) scale(1.05);
+  }
+}
+
+@keyframes liquidGradientFlow {
+  0%, 100% {
+    background-position: 0% 50%;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    background-position: 100% 50%;
+    transform: translate3d(1.5%, -1.5%, 0) scale(1.03);
+  }
+}
+
+@keyframes liquidLightSweep {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(-35%, -10%, 0) rotate(-12deg);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translate3d(25%, 6%, 0) rotate(-12deg);
+  }
+  100% {
+    opacity: 0.25;
+    transform: translate3d(-35%, -10%, 0) rotate(-12deg);
+  }
+}
+
+@keyframes liquidFloatA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(22px, -18px, 0) scale(1.04);
+  }
+}
+
+@keyframes liquidFloatB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-20px, 16px, 0) scale(0.96);
+  }
+}
+
+@keyframes liquidFloatC {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(14px, 20px, 0) rotate(8deg);
+  }
+}
+
+@keyframes waveScrollRight {
+  0% {
+    transform: translate3d(-50%, 0, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(-25%, 3px, 0) scaleY(1.03);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0) scaleY(1);
+  }
+}
+
+@keyframes waveScrollLeft {
+  0% {
+    transform: translate3d(0%, 0, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(-25%, -3px, 0) scaleY(0.97);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0) scaleY(1);
+  }
+}
+
+@keyframes waveGentleFade {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.94;
+  }
+}
+
+@keyframes leafSway {
+  0%, 100% {
+    transform: rotate(-3deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(3.4deg) translate3d(2px, -3px, 0);
+  }
+}
+
+@keyframes leafSwayAlt {
+  0%, 100% {
+    transform: rotate(2.6deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(-3.2deg) translate3d(-2px, 2px, 0);
+  }
+}
+
+@keyframes particleDriftUp {
+  0%, 100% {
+    opacity: 0.28;
+    transform: translate3d(0, 6px, 0) scale(0.95);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate3d(8px, -18px, 0) scale(1.14);
+  }
+}
+
+@keyframes particleDriftDown {
+  0%, 100% {
+    opacity: 0.3;
+    transform: translate3d(0, -6px, 0) scale(1.08);
+  }
+  50% {
+    opacity: 0.68;
+    transform: translate3d(-7px, 16px, 0) scale(0.94);
+  }
+}
+
+@keyframes glowWanderA {
+  0%, 100% {
+    opacity: 0.48;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.68;
+    transform: translate3d(28px, -18px, 0) scale(1.06);
+  }
+}
+
+@keyframes glowWanderB {
+  0%, 100% {
+    opacity: 0.42;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.64;
+    transform: translate3d(-24px, 20px, 0) scale(1.08);
+  }
+}
+
+@keyframes dotBreath {
+  0%, 100% {
+    opacity: 0.42;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.76;
+    transform: translate3d(4px, -4px, 0);
+  }
+}
+
+@keyframes dotGroupDrift {
+  0%, 100% {
+    opacity: 0.5;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(-3px, 4px, 0);
+  }
+}
+
+@keyframes calendarFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes clockMinuteSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes clockHourSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes popToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(16px, -6px, 0) scale(0.95);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(-2px, 0, 0) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-page-enter {
+  animation: pageEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-nav-progress {
+  animation: navProgressSlide 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.animate-bubble-drift-a {
+  animation: bubbleDriftA 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-bubble-drift-b {
+  animation: bubbleDriftB 13.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-bubble-rise {
+  animation: bubbleRiseLoop 12s linear infinite;
+  will-change: transform, opacity;
+}
+
+.animate-bubble-breathe {
+  animation: bubbleBreathe 7s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.animate-pop-in {
+  animation: popToastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-btn-ripple {
+  animation: btnRipple 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-ambient-drift {
+  animation: ambientDrift 10s ease-in-out infinite;
+}
+
+.animate-ambient-drift-reverse {
+  animation: ambientDriftReverse 12s ease-in-out infinite;
+}
+
+.animate-num-flip {
+  animation: numFlipIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-progress-grow {
+  transform-origin: left center;
+  animation: progressGrow 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-workspace-reveal {
+  animation: workspaceReveal 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sidebar-enter {
+  animation: sidebarSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-check-pop {
+  animation: checkPop 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-liquid-zoom {
+  animation: liquidZoomWave 23s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-liquid-gradient {
+  background-size: 220% 220%;
+  animation: liquidGradientFlow 15s ease-in-out infinite;
+  will-change: transform, background-position;
+}
+
+.animate-liquid-sheen {
+  animation: liquidLightSweep 13s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-liquid-float-a {
+  animation: liquidFloatA 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-liquid-float-b {
+  animation: liquidFloatB 11.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-liquid-float-c {
+  animation: liquidFloatC 10s ease-in-out infinite 0.8s;
+  will-change: transform;
+}
+
+.animate-wave-flow-1 {
+  animation: waveScrollRight 26s linear infinite, waveGentleFade 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-wave-flow-2 {
+  animation: waveScrollLeft 20s linear infinite, waveGentleFade 14s ease-in-out infinite 1.5s;
+  will-change: transform, opacity;
+}
+
+.animate-wave-flow-3 {
+  animation: waveScrollRight 30s linear infinite, waveGentleFade 13s ease-in-out infinite 2.4s;
+  will-change: transform, opacity;
+}
+
+.animate-wave-flow-4 {
+  animation: waveScrollLeft 15s linear infinite, waveGentleFade 9.5s ease-in-out infinite 0.8s;
+  will-change: transform, opacity;
+}
+
+.animate-leaf-sway {
+  animation: leafSway 9.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-leaf-sway-alt {
+  animation: leafSwayAlt 10.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-leaf-sway-slow {
+  transform-origin: bottom center;
+  animation: leafSway 13s ease-in-out infinite 1.4s;
+  will-change: transform;
+}
+
+.animate-particle-up {
+  animation: particleDriftUp 10s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-particle-down {
+  animation: particleDriftDown 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-glow-wander-a {
+  animation: glowWanderA 19s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-glow-wander-b {
+  animation: glowWanderB 23s ease-in-out infinite 2s;
+  will-change: transform, opacity;
+}
+
+.animate-dot-breath {
+  animation: dotBreath 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-dot-group-drift {
+  animation: dotGroupDrift 10s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-calendar-float {
+  animation: calendarFloat 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-clock-minute {
+  animation: clockMinuteSpin 48s linear infinite;
+  will-change: transform;
+}
+
+.animate-clock-hour {
+  animation: clockHourSpin 180s linear infinite;
+  will-change: transform;
+}
+
+.animate-backdrop-in {
+  animation: modalBackdropIn 0.18s ease-out both;
+}
+
+.animate-modal-in {
+  animation: modalPanelIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-toast-progress {
+  transform-origin: left center;
+  animation: toastProgress var(--toast-duration, 4500ms) linear forwards;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, #f4e5e9 25%, #faf0f1 50%, #f4e5e9 75%);
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.5s infinite linear;
+}
+
+.stagger-children > * {
+  animation: fadeSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-children > *:nth-child(2) { animation-delay: 35ms; }
+.stagger-children > *:nth-child(3) { animation-delay: 70ms; }
+.stagger-children > *:nth-child(4) { animation-delay: 105ms; }
+.stagger-children > *:nth-child(5) { animation-delay: 140ms; }
+.stagger-children > *:nth-child(6) { animation-delay: 175ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-page-enter,
+  .animate-nav-progress,
+  .animate-bubble-drift-a,
+  .animate-bubble-drift-b,
+  .animate-bubble-rise,
+  .animate-bubble-breathe,
+  .animate-pop-in,
+  .animate-btn-ripple,
+  .animate-ambient-drift,
+  .animate-ambient-drift-reverse,
+  .animate-num-flip,
+  .animate-progress-grow,
+  .animate-workspace-reveal,
+  .animate-sidebar-enter,
+  .animate-check-pop,
+  .animate-liquid-zoom,
+  .animate-liquid-gradient,
+  .animate-liquid-sheen,
+  .animate-liquid-float-a,
+  .animate-liquid-float-b,
+  .animate-liquid-float-c,
+  .animate-wave-flow-1,
+  .animate-wave-flow-2,
+  .animate-wave-flow-3,
+  .animate-wave-flow-4,
+  .animate-leaf-sway,
+  .animate-leaf-sway-alt,
+  .animate-leaf-sway-slow,
+  .animate-particle-up,
+  .animate-particle-down,
+  .animate-glow-wander-a,
+  .animate-glow-wander-b,
+  .animate-dot-breath,
+  .animate-dot-group-drift,
+  .animate-calendar-float,
+  .animate-clock-minute,
+  .animate-clock-hour,
+  .animate-backdrop-in,
+  .animate-modal-in,
+  .animate-toast-progress,
+  .animate-shimmer,
+  .stagger-children > * {
+    animation: none !important;
+  }
+}
