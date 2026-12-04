@@ -1,4 +1,17 @@
+# Dependencies
 node_modules/
-dist/
+
+# Environment variables
 .env
+.env.local
+
+# Build files
+dist/
+build/
+
+# Logs
 *.log
+
+# OS files
+.DS_Store
+Thumbs.db

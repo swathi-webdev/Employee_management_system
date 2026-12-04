@@ -36,6 +36,7 @@ async function main() {
   const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'Admin@12345';
   const employeeEmail = process.env.SEED_EMPLOYEE_EMAIL ?? 'employee@ems.local';
   const employeePassword = process.env.SEED_EMPLOYEE_PASSWORD ?? 'TempPass@123';
+ 
 
   //test admin
   //   Portal Role: Admin
