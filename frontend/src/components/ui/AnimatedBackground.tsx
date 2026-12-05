@@ -17,16 +17,11 @@ interface FloatingParticle {
 
 const FLOATING_PARTICLES: FloatingParticle[] = [
   { className: 'top-[12%] left-[10%] h-2.5 w-2.5', direction: 'up', duration: '9s', delay: '0s', tone: 'rose' },
-  { className: 'top-[22%] left-[27%] h-1.5 w-1.5', direction: 'down', duration: '11s', delay: '1.2s', tone: 'blush' },
   { className: 'top-[16%] right-[20%] h-2 w-2', direction: 'up', duration: '10.5s', delay: '0.6s', tone: 'rose' },
   { className: 'top-[32%] right-[11%] h-3 w-3', direction: 'down', duration: '12.5s', delay: '2.1s', tone: 'blush' },
   { className: 'top-[48%] left-[16%] h-2 w-2', direction: 'up', duration: '9.5s', delay: '1.7s', tone: 'burgundy' },
-  { className: 'top-[58%] right-[24%] h-1.5 w-1.5', direction: 'down', duration: '8.8s', delay: '0.4s', tone: 'rose' },
   { className: 'top-[68%] left-[38%] h-2.5 w-2.5', direction: 'up', duration: '11.4s', delay: '2.8s', tone: 'blush' },
-  { className: 'top-[40%] left-[48%] h-1.5 w-1.5 hidden md:block', direction: 'down', duration: '10.2s', delay: '3.2s', tone: 'rose' },
-  { className: 'bottom-[24%] left-[21%] h-2 w-2', direction: 'up', duration: '12s', delay: '1.5s', tone: 'rose' },
   { className: 'bottom-[20%] right-[32%] h-2.5 w-2.5 hidden sm:block', direction: 'down', duration: '9.8s', delay: '2.5s', tone: 'blush' },
-  { className: 'top-[26%] right-[41%] h-2 w-2 hidden lg:block', direction: 'up', duration: '13s', delay: '0.9s', tone: 'burgundy' },
 ];
 
 const PARTICLE_TONES: Record<FloatingParticle['tone'], string> = {
@@ -72,28 +67,28 @@ function AnimatedBackgroundComponent({
         />
       )}
 
-      {/* Drifting soft blush & rose radial ambient glows */}
+      {/* Drifting soft blush & rose radial ambient glows (pre-feathered to avoid expensive blur filters) */}
       <div
-        className="animate-glow-wander-a absolute -top-28 -left-24 h-[440px] w-[440px] rounded-full blur-3xl"
+        className="animate-glow-wander-a absolute -top-28 -left-24 h-[520px] w-[520px] rounded-full"
         style={{
           background:
-            'radial-gradient(circle, rgba(217,166,169,0.42) 0%, rgba(244,229,233,0.22) 52%, transparent 74%)',
+            'radial-gradient(circle, rgba(217,166,169,0.34) 0%, rgba(244,229,233,0.16) 42%, transparent 70%)',
         }}
       />
       <div
-        className="animate-glow-wander-b absolute top-[18%] -right-28 h-[460px] w-[460px] rounded-full blur-3xl"
+        className="animate-glow-wander-b absolute top-[18%] -right-28 h-[540px] w-[540px] rounded-full"
         style={{
           background:
-            'radial-gradient(circle, rgba(143,52,75,0.16) 0%, rgba(217,166,169,0.24) 48%, transparent 74%)',
+            'radial-gradient(circle, rgba(143,52,75,0.13) 0%, rgba(217,166,169,0.18) 40%, transparent 70%)',
         }}
       />
       <div
-        className="animate-glow-wander-a absolute -bottom-24 left-[26%] hidden h-[360px] w-[460px] rounded-full blur-3xl md:block"
+        className="animate-glow-wander-a absolute -bottom-24 left-[26%] hidden h-[420px] w-[520px] rounded-full md:block"
         style={{
           animationDuration: '24s',
           animationDelay: '3s',
           background:
-            'radial-gradient(circle, rgba(244,229,233,0.62) 0%, rgba(217,166,169,0.2) 55%, transparent 75%)',
+            'radial-gradient(circle, rgba(244,229,233,0.5) 0%, rgba(217,166,169,0.14) 45%, transparent 72%)',
         }}
       />
 

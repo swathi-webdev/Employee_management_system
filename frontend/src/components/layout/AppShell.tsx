@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -33,7 +34,11 @@ import type { Role, SafeUser } from '@/types/auth';
 import type { NotificationItem } from '@/types/system';
 import { AnimatedBackground } from '@/components/ui/AnimatedBackground';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { AiAssistantWidget } from '@/components/ai/AiAssistantWidget';
+
+const AiAssistantWidget = dynamic(
+  () => import('@/components/ai/AiAssistantWidget').then((mod) => mod.AiAssistantWidget),
+  { ssr: false }
+);
 
 interface NavItem {
   href: string;
@@ -122,7 +127,7 @@ export function AppShell({
   if (loading || !user || user.role !== requiredRole) {
     return (
       <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F8F3EF]">
-        <AnimatedBackground variant="workspace" />
+        <AnimatedBackground variant="workspace" showBottomWaves={false} />
         <div className="relative z-10">
           <LoadingSpinner label="Verifying session..." />
         </div>
@@ -228,6 +233,12 @@ function AppShellLayout({
 
   useEffect(() => {
     const cancelWarm = warmPortalApiCache(requiredRole, user.employee?.id);
+    if (!isProd) {
+      return () => {
+        cancelWarm();
+      };
+    }
+
     let cancelled = false;
     const win = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -237,7 +248,6 @@ function AppShellLayout({
 
     const runPrefetch = () => {
       if (cancelled) return;
-      const stepDelay = isProd ? 45 : 650;
       const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
       const others = navItems.filter(
         (item) => currentPath !== item.href && !currentPath.startsWith(`${item.href}/`)
@@ -247,13 +257,13 @@ function AppShellLayout({
           if (!cancelled) {
             router.prefetch(item.href);
           }
-        }, (isProd ? 0 : 900) + index * stepDelay);
+        }, index * 60);
         timers.push(id);
       });
     };
 
     if (typeof win.requestIdleCallback === 'function') {
-      const idleId = win.requestIdleCallback(runPrefetch, { timeout: isProd ? 600 : 1200 });
+      const idleId = win.requestIdleCallback(runPrefetch, { timeout: 800 });
       return () => {
         cancelled = true;
         cancelWarm();
@@ -262,7 +272,7 @@ function AppShellLayout({
       };
     }
 
-    const timerId = window.setTimeout(runPrefetch, isProd ? 120 : 500);
+    const timerId = window.setTimeout(runPrefetch, 200);
     return () => {
       cancelled = true;
       cancelWarm();
@@ -344,7 +354,7 @@ function AppShellLayout({
 
   return (
     <div className="relative flex min-h-screen w-full overflow-x-hidden bg-[#F8F3EF] text-[#30242A]">
-      <AnimatedBackground variant="workspace" />
+      <AnimatedBackground variant="workspace" showBottomWaves={false} />
 
       {/* Live Toast Stack (Post-login Welcome + Instant Notifications / Approvals) */}
       {(welcomePopup || toasts.length > 0) && (

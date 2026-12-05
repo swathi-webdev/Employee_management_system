@@ -91,11 +91,15 @@ export default function AdminAttendancePage() {
     `/attendance?from=${monthBounds.from}&to=${monthBounds.to}&limit=1000`
   )?.data;
   const initialLate = peekApiCache<LatePunchRequest[]>('/attendance/late-requests?limit=50')?.data;
-  const hasInitialCache = Boolean(initialEmps && initialDaily && initialMonthly && initialLate);
+  const hasInitialCache = Boolean(initialEmps && initialDaily && initialLate);
 
   const [employees, setEmployees] = useState<EmployeeRecord[]>(initialEmps ?? []);
   const [dailyRecords, setDailyRecords] = useState<AttendanceRecord[]>(initialDaily ?? []);
   const [monthlyRecords, setMonthlyRecords] = useState<AttendanceRecord[]>(initialMonthly ?? []);
+  const [monthlyLoadedKey, setMonthlyLoadedKey] = useState<string | null>(
+    initialMonthly ? `${monthBounds.from}:${monthBounds.to}` : null
+  );
+  const [monthlyLoading, setMonthlyLoading] = useState(false);
   const [lateRequests, setLateRequests] = useState<LatePunchRequest[]>(initialLate ?? []);
   const [remarksMap, setRemarksMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(!hasInitialCache);
@@ -105,38 +109,60 @@ export default function AdminAttendancePage() {
     if (!silent) setLoading(true);
     setError(null);
     try {
-      const [empRes, dailyRes, monthlyRes, lateRes] = await Promise.all([
+      const [empRes, dailyRes, lateRes] = await Promise.all([
         employeeService.list({ status: 'ACTIVE', limit: 100 }),
         attendanceService.list({
           from: selectedDate,
           to: selectedDate,
           limit: 500
         }),
-        attendanceService.list({
-          from: monthBounds.from,
-          to: monthBounds.to,
-          limit: 1000
-        }),
         attendanceService.listLateRequests({ limit: 50 })
       ]);
       setEmployees(empRes.data);
       setDailyRecords(dailyRes.data);
-      setMonthlyRecords(monthlyRes.data);
       setLateRequests(lateRes.data);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Failed to load attendance data');
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [selectedDate, monthBounds.from, monthBounds.to]);
+  }, [selectedDate]);
+
+  const loadMonthly = useCallback(async (silent = false) => {
+    const key = `${monthBounds.from}:${monthBounds.to}`;
+    if (!silent) setMonthlyLoading(true);
+    try {
+      const monthlyRes = await attendanceService.list({
+        from: monthBounds.from,
+        to: monthBounds.to,
+        limit: 1000
+      });
+      setMonthlyRecords(monthlyRes.data);
+      setMonthlyLoadedKey(key);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Failed to load monthly attendance');
+    } finally {
+      if (!silent) setMonthlyLoading(false);
+    }
+  }, [monthBounds.from, monthBounds.to]);
 
   useEffect(() => {
     void loadAll(hasInitialCache);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadAll]);
 
+  useEffect(() => {
+    if (activeTab !== 'MONTHLY') return;
+    const key = `${monthBounds.from}:${monthBounds.to}`;
+    if (monthlyLoadedKey === key) return;
+    void loadMonthly(Boolean(peekApiCache(`/attendance?from=${monthBounds.from}&to=${monthBounds.to}&limit=1000`)));
+  }, [activeTab, monthBounds.from, monthBounds.to, monthlyLoadedKey, loadMonthly]);
+
   useRealtimeRefresh(['LATE_PUNCH_REQUEST', 'ATTENDANCE'], () => {
     void loadAll(true);
+    if (activeTab === 'MONTHLY') {
+      void loadMonthly(true);
+    }
   });
 
   const dailyRows = useMemo(() => {
@@ -393,6 +419,9 @@ export default function AdminAttendancePage() {
           </Card>
         </div>
       ) : activeTab === 'MONTHLY' ? (
+        monthlyLoading && monthlyRecords.length === 0 ? (
+          <LoadingSpinner />
+        ) : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-[18px] font-semibold text-[#30242A]">
@@ -492,6 +521,7 @@ export default function AdminAttendancePage() {
             )}
           </Card>
         </div>
+        )
       ) : (
         <Card title="Late Punch-In Requests">
           {lateRequests.length === 0 ? (

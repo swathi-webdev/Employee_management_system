@@ -22,18 +22,6 @@ function todayLocalDate(): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-function currentMonthBounds(): { from: string; to: string } {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mmNum = now.getMonth() + 1;
-  const mm = String(mmNum).padStart(2, '0');
-  const lastDay = new Date(yyyy, mmNum, 0).getDate();
-  return {
-    from: `${yyyy}-${mm}-01`,
-    to: `${yyyy}-${mm}-${String(lastDay).padStart(2, '0')}`,
-  };
-}
-
 const ROUTE_PREFETCHERS: Record<string, () => Promise<unknown>> = {
   '/admin/dashboard': () => reportService.getAdminDashboard(),
   '/admin/employees': () =>
@@ -58,11 +46,9 @@ const ROUTE_PREFETCHERS: Record<string, () => Promise<unknown>> = {
     ]),
   '/admin/attendance': () => {
     const today = todayLocalDate();
-    const month = currentMonthBounds();
     return Promise.all([
       employeeService.list({ status: 'ACTIVE', limit: 100 }),
       attendanceService.list({ from: today, to: today, limit: 500 }),
-      attendanceService.list({ from: month.from, to: month.to, limit: 1000 }),
       attendanceService.listLateRequests({ limit: 50 }),
     ]);
   },
@@ -128,35 +114,26 @@ export function prefetchRouteData(href: string): void {
 
 const ADMIN_WARM_ROUTES = [
   '/admin/dashboard',
-  '/admin/employees',
   '/admin/projects',
   '/admin/tasks',
-  '/admin/followups',
-  '/admin/attendance',
-  '/admin/leaves',
-  '/admin/permissions',
-  '/admin/departments',
-  '/admin/reports',
-  '/admin/notifications',
 ];
 
 const EMPLOYEE_WARM_ROUTES = [
   '/employee/dashboard',
   '/employee/projects',
   '/employee/tasks',
-  '/employee/attendance',
-  '/employee/followups',
-  '/employee/leaves',
-  '/employee/permissions',
-  '/employee/notifications',
-  '/employee/profile',
 ];
 
 /**
- * Gently warms portal API caches after the shell mounts so moving between pages
- * does not show loading spinners.
+ * Gently warms only core portal routes in production after idle so initial load
+ * and DB connections are not saturated by prefetching every admin/employee page.
+ * All other routes still prefetch on hover/focus via prefetchRouteData().
  */
 export function warmPortalApiCache(role: Role, employeeId?: string): () => void {
+  if (process.env.NODE_ENV !== 'production') {
+    return () => undefined;
+  }
+
   let cancelled = false;
   const routes = role === 'ADMIN' ? ADMIN_WARM_ROUTES : EMPLOYEE_WARM_ROUTES;
   const timers: number[] = [];
@@ -167,7 +144,7 @@ export function warmPortalApiCache(role: Role, employeeId?: string): () => void 
         if (!cancelled) {
           prefetchRouteData(href);
         }
-      }, index * 110);
+      }, index * 250);
       timers.push(t);
     });
 
@@ -176,10 +153,10 @@ export function warmPortalApiCache(role: Role, employeeId?: string): () => void 
         if (!cancelled) {
           void reportService.getEmployeeReport(employeeId, { period: 'monthly' }).catch(() => undefined);
         }
-      }, routes.length * 110);
+      }, routes.length * 250);
       timers.push(reportTimer);
     }
-  }, 450);
+  }, 1500);
 
   timers.push(startTimer);
   return () => {

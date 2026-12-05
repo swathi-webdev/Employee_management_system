@@ -268,14 +268,13 @@ function GlassBubble({ spec, subtle }: { spec: FloatingBubbleSpec; subtle?: bool
       >
         {/* Top-left specular light highlight */}
         <span
-          className="animate-bubble-breathe pointer-events-none absolute top-[14%] left-[18%] rounded-full"
+          className="pointer-events-none absolute top-[14%] left-[18%] rounded-full opacity-85"
           style={{
             width: '32%',
             height: '20%',
             transform: 'rotate(-28deg)',
             background:
               'radial-gradient(ellipse at center, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0) 75%)',
-            animationDelay: spec.delay,
           }}
         />
         {/* Secondary bottom-right rim reflection */}
