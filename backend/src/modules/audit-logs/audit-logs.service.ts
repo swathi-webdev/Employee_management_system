@@ -1,5 +1,6 @@
 import { recordAuditLog } from '../../utils/audit.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import { invalidateOrgConfigCache } from '../attendance/attendance.repository.js';
 import { auditLogsRepository } from './audit-logs.repository.js';
 import { ListAuditLogsQuery, UpdateSettingsInput } from './audit-logs.validation.js';
 
@@ -43,6 +44,7 @@ export const auditLogsService = {
         : {}),
       updatedBy: { connect: { id: actorUserId } }
     });
+    invalidateOrgConfigCache();
 
     await recordAuditLog({
       actorUserId,

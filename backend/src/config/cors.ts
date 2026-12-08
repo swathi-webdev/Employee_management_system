@@ -1,7 +1,9 @@
 import cors from 'cors';
 import { env } from './env.js';
 
-const allowedOrigins = env.CORS_ORIGIN.split(',').map((origin) => origin.trim());
+const allowedOrigins = env.CORS_ORIGIN.split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 export const corsMiddleware = cors({
   origin: (origin, callback) => {

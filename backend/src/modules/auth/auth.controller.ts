@@ -17,9 +17,19 @@ function cookieBaseOptions(httpOnly: boolean) {
   return {
     httpOnly,
     secure: isProd,
-    sameSite: 'lax' as const,
+    sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
     path: '/',
     maxAge: 8 * 60 * 60 * 1000
+  };
+}
+
+function clearCookieOptions(httpOnly: boolean) {
+  const isProd = env.NODE_ENV === 'production';
+  return {
+    httpOnly,
+    secure: isProd,
+    sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+    path: '/'
   };
 }
 
@@ -38,23 +48,26 @@ function setAuthCookies(res: Response, role: Role, accessToken: string, csrfToke
 
 function clearAuthCookies(req: Request, res: Response) {
   const portal = resolvePortalHeader(req);
+  const httpOnlyOpts = clearCookieOptions(true);
+  const readableOpts = clearCookieOptions(false);
+
   if (portal === 'ADMIN') {
-    res.clearCookie(ADMIN_SESSION_COOKIE, { path: '/' });
-    res.clearCookie(ADMIN_CSRF_COOKIE, { path: '/' });
+    res.clearCookie(ADMIN_SESSION_COOKIE, httpOnlyOpts);
+    res.clearCookie(ADMIN_CSRF_COOKIE, readableOpts);
     return;
   }
   if (portal === 'EMPLOYEE') {
-    res.clearCookie(EMPLOYEE_SESSION_COOKIE, { path: '/' });
-    res.clearCookie(EMPLOYEE_CSRF_COOKIE, { path: '/' });
+    res.clearCookie(EMPLOYEE_SESSION_COOKIE, httpOnlyOpts);
+    res.clearCookie(EMPLOYEE_CSRF_COOKIE, readableOpts);
     return;
   }
 
-  res.clearCookie(env.COOKIE_NAME, { path: '/' });
-  res.clearCookie(env.CSRF_COOKIE_NAME, { path: '/' });
-  res.clearCookie(ADMIN_SESSION_COOKIE, { path: '/' });
-  res.clearCookie(ADMIN_CSRF_COOKIE, { path: '/' });
-  res.clearCookie(EMPLOYEE_SESSION_COOKIE, { path: '/' });
-  res.clearCookie(EMPLOYEE_CSRF_COOKIE, { path: '/' });
+  res.clearCookie(env.COOKIE_NAME, httpOnlyOpts);
+  res.clearCookie(env.CSRF_COOKIE_NAME, readableOpts);
+  res.clearCookie(ADMIN_SESSION_COOKIE, httpOnlyOpts);
+  res.clearCookie(ADMIN_CSRF_COOKIE, readableOpts);
+  res.clearCookie(EMPLOYEE_SESSION_COOKIE, httpOnlyOpts);
+  res.clearCookie(EMPLOYEE_CSRF_COOKIE, readableOpts);
 }
 
 export const authController = {

@@ -13,9 +13,7 @@ export const reportsRepository = {
     const todayStart = new Date(todayDateUtc);
 
     const [
-      totalEmployees,
-      activeEmployees,
-      inactiveEmployees,
+      employeesByStatus,
       projectsByStatus,
       tasksByStatus,
       overdueTasks,
@@ -24,9 +22,11 @@ export const reportsRepository = {
       pendingLeaves,
       pendingPermissions
     ] = await Promise.all([
-      prisma.employee.count({ where: { deletedAt: null } }),
-      prisma.employee.count({ where: { deletedAt: null, status: EmployeeStatus.ACTIVE } }),
-      prisma.employee.count({ where: { deletedAt: null, status: EmployeeStatus.INACTIVE } }),
+      prisma.employee.groupBy({
+        by: ['status'],
+        where: { deletedAt: null },
+        _count: { _all: true }
+      }),
       prisma.project.groupBy({
         by: ['status'],
         where: { deletedAt: null },
@@ -54,6 +54,12 @@ export const reportsRepository = {
       prisma.leaveRequest.count({ where: { status: RequestStatus.PENDING } }),
       prisma.permissionRequest.count({ where: { status: RequestStatus.PENDING } })
     ]);
+
+    const activeEmployees =
+      employeesByStatus.find((row) => row.status === EmployeeStatus.ACTIVE)?._count._all ?? 0;
+    const inactiveEmployees =
+      employeesByStatus.find((row) => row.status === EmployeeStatus.INACTIVE)?._count._all ?? 0;
+    const totalEmployees = activeEmployees + inactiveEmployees;
 
     return {
       totalEmployees,

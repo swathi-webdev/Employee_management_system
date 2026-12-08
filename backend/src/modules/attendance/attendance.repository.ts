@@ -29,14 +29,34 @@ const latePermissionInclude = {
   }
 } satisfies Prisma.AttendancePermissionInclude;
 
+const ORG_CONFIG_CACHE_TTL_MS = 30_000;
+let cachedOrgConfig: {
+  expiresAt: number;
+  value: { timezone: string; punchInCutoffTime: string; lateGraceMinutes: number };
+} | null = null;
+
+export function invalidateOrgConfigCache(): void {
+  cachedOrgConfig = null;
+}
+
 export const attendanceRepository = {
   async getOrgConfig() {
+    if (env.NODE_ENV !== 'test' && cachedOrgConfig && cachedOrgConfig.expiresAt > Date.now()) {
+      return cachedOrgConfig.value;
+    }
     const settings = await prisma.organizationSetting.findFirst();
-    return {
+    const value = {
       timezone: settings?.timezone ?? env.ORG_TIMEZONE,
       punchInCutoffTime: settings?.punchInCutoffTime ?? env.PUNCH_IN_CUTOFF_TIME,
       lateGraceMinutes: settings?.lateGraceMinutes ?? 0
     };
+    if (env.NODE_ENV !== 'test') {
+      cachedOrgConfig = {
+        expiresAt: Date.now() + ORG_CONFIG_CACHE_TTL_MS,
+        value
+      };
+    }
+    return value;
   },
 
   findByEmployeeAndDate(employeeId: string, attendanceDate: Date) {
